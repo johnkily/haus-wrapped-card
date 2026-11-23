@@ -1,0 +1,87 @@
+# Haus-Wrapped Card – your home's monthly “Wrapped”
+
+Spotify shows you what you listened to at the end of the year. This card does it every month for your home: a big colourful month, the highlight of the month and one tile per sensor – PV yield, grid import, battery, temperatures … with comparison to last month, best and weakest day, daily bars and a source bar (sun / battery / grid).
+
+**Everything comes from Home Assistant's long-term statistics.** No integration, no script, no helper sensor. Browse through the months with ◀ ▶.
+
+*[Deutsch weiter unten](#deutsch)*
+
+![Haus-Wrapped card](images/wrapped_karte_desktop.png)
+
+## Installation
+
+### Marketplace (formerly HACS)
+
+[![Open in the Marketplace](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=johnkily&repository=haus-wrapped-card&category=plugin)
+
+Or by hand: *Settings → Marketplace → ⋮ → Custom repositories* → `https://github.com/johnkily/haus-wrapped-card`, type **Dashboard**. Then download **Haus-Wrapped Card** and reload the browser or app.
+
+### Manual
+
+1. Download [`haus-wrapped-card.js`](haus-wrapped-card.js) and copy it to `/config/www/`.
+2. *Settings → Dashboards → ⋮ → Resources → Add resource*: `/local/haus-wrapped-card.js?v=1`, type **JavaScript module**.
+3. Reload the browser or app.
+
+## Setup
+
+Best on its own dashboard page with view type **Panel**. *Add card → Manual*:
+
+```yaml
+type: custom:haus-wrapped-card
+motto: The sun delivered
+tiles:
+  - entity: sensor.pv_yield
+    title: Harvested on the roof
+    icon: mdi:solar-power
+    color: "#ffca28"
+    text: Enough sun for {km} km in an EV
+    chart: true
+  - entity: sensor.grid_import
+    title: From the grid
+    icon: mdi:transmission-tower
+  - entity: sensor.living_room_temperature
+    title: Living room
+    icon: mdi:sofa
+  - title: Self-sufficient
+    icon: mdi:home-lightning-bolt
+    parts:
+      - { entity: sensor.pv_self_consumption, name: Sun, color: "#ffca28", own: true }
+      - { entity: sensor.battery_discharge, name: Battery, color: "#b388ff", own: true }
+      - { entity: sensor.grid_import, name: Grid, color: "#64b5f6" }
+```
+
+| Option | Meaning |
+|---|---|
+| `tiles` | the tiles, in this order |
+| `entity` | a sensor with long-term statistics (anything with a `state_class`) |
+| `title`, `icon`, `color` | heading, icon, colour of the tile (colour is automatic otherwise) |
+| `text` | a sentence below the number, placeholders `{value}`, `{unit}`, `{km}` (value ÷ `ev_consumption` × 100, default 18 kWh/100 km), `{last_month}` |
+| `chart: true` | daily bars for the month |
+| `parts` | instead of `entity`: several meters as a source bar; the big number is the sum of the parts with `own: true` |
+| `highlight: true` | use this tile as the highlight; otherwise the one with the biggest change |
+| `art: summe` / `art: mittel` | only if the card mixes up meter (sum) and measurement (mean) |
+| `title`, `motto` (card level) | text instead of “HOME WRAPPED” / below the month |
+
+**How it calculates:** meters (kWh, m³, € – `total_increasing`) show the monthly sum, compared in percent; measurements (°C, %) show the average with max/min, compared as a difference.
+
+**Get a message on the 1st:** the blueprint [Monthly review](https://github.com/johnkily/ha-blueprints/blob/main/docs/en/monatsrueckblick.md) sends last month's numbers to your phone – set this card's page as its dashboard path and a tap opens the whole review.
+
+## Not working?
+
+| Problem | Solution |
+|---|---|
+| “Custom element doesn't exist” | Resource added / card downloaded? Reload the browser or app. |
+| A tile is missing | Does the sensor have long-term statistics, and values in that month? |
+| Values look too high | Meters that reset need `state_class: total_increasing`. |
+
+---
+
+## Deutsch
+
+Ein Monatsrückblick wie bei Spotify, nur fürs Haus. Die Karte rechnet alles selbst aus der Langzeitstatistik von Home Assistant, ohne Skript und ohne Hilfssensor. Installation über den Marketplace-Knopf oben oder von Hand. Die Optionen gehen auch auf Deutsch (`kacheln`, `titel`, `farbe`, `satz`, `verlauf`, `anteile` mit `eigen: true`).
+
+**Ausführliche Anleitung auf Deutsch** mit Blueprint für die Nachricht am 1.: [Monatsrückblick – dein Haus-Wrapped](https://github.com/johnkily/ha-blueprints/blob/main/docs/monatsrueckblick.md). Wie unser eigenes Haus-Wrapped aussieht, steht im Blog [Kily's World](https://kilysworld.com).
+
+---
+
+MIT License · made by [Kily's World](https://kilysworld.com) · if it helps you, a ⭐ helps others find it.
