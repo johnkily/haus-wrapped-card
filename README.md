@@ -74,6 +74,16 @@ tiles:
 | A tile is missing | Does the sensor have long-term statistics, and values in that month? |
 | Values look too high | Meters that reset need `state_class: total_increasing`. |
 
+## More from our house
+
+This card is part of our own Home Assistant setup. There is more from it:
+
+- **[Ticket Board Card](https://github.com/johnkily/ticket-board-card)** – a Kanban board for everything that needs doing around the house, stored in a normal to-do list.
+- **[Blueprints](https://github.com/johnkily/ha-blueprints)** – doorbell, waste bins, washing machine, alarm clock and more, imported with one click. Guides in English.
+- **[Kily's World in English](https://kilysworld.com/in-english/)** – all cards and blueprints on one page, with pictures from our dashboard.
+
+If the card saves you time, you can [buy me a coffee](https://ko-fi.com/johnkily) ☕
+
 ---
 
 ## Deutsch
