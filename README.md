@@ -59,7 +59,7 @@ tiles:
 | `chart: true` | daily bars for the month |
 | `parts` | instead of `entity`: several meters as a source bar; the big number is the sum of the parts with `own: true` |
 | `highlight: true` | use this tile as the highlight; otherwise the one with the biggest change |
-| `art: summe` / `art: mittel` | only if the card mixes up meter (sum) and measurement (mean) |
+| `type: sum` / `type: mean` | only if the card mixes up meter (sum) and measurement (mean) – German: `art: summe` / `art: mittel` |
 | `title`, `motto` (card level) | text instead of “HOME WRAPPED” / below the month |
 
 **How it calculates:** meters (kWh, m³, € – `total_increasing`) show the monthly sum, compared in percent; measurements (°C, %) show the average with max/min, compared as a difference.
@@ -88,7 +88,7 @@ If the card saves you time, you can [buy me a coffee](https://ko-fi.com/johnkily
 
 ## Deutsch
 
-Ein Monatsrückblick wie bei Spotify, nur fürs Haus. Die Karte rechnet alles selbst aus der Langzeitstatistik von Home Assistant, ohne Skript und ohne Hilfssensor. Installation über den Marketplace-Knopf oben oder von Hand. Die Optionen gehen auch auf Deutsch (`kacheln`, `titel`, `farbe`, `satz`, `verlauf`, `anteile` mit `eigen: true`).
+Ein Monatsrückblick wie bei Spotify, nur fürs Haus. Die Karte rechnet alles selbst aus der Langzeitstatistik von Home Assistant, ohne Skript und ohne Hilfssensor. Installation über den Marketplace-Knopf oben oder von Hand. Die Optionen gehen auch auf Deutsch (`kacheln`, `titel`, `farbe`, `satz`, `verlauf`, `anteile` mit `eigen: true`, `art: summe/mittel`).
 
 **Ausführliche Anleitung auf Deutsch** mit Blueprint für die Nachricht am 1.: [Monatsrückblick – dein Haus-Wrapped](https://github.com/johnkily/ha-blueprints/blob/main/docs/monatsrueckblick.md). Wie unser eigenes Haus-Wrapped aussieht, steht im Blog [Kily's World](https://kilysworld.com).
 
