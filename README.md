@@ -14,7 +14,7 @@ Spotify shows you what you listened to at the end of the year. This card does it
 
 [![Open in the Marketplace](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=johnkily&repository=haus-wrapped-card&category=plugin)
 
-Or by hand: *Settings → Marketplace → ⋮ → Custom repositories* → `https://github.com/johnkily/haus-wrapped-card`, type **Dashboard**. Then download **Haus-Wrapped Card** and reload the browser or app.
+Or by hand: search for **Haus-Wrapped Card** in the Marketplace – it's in the default list since 28 November 2026. Download it and reload the browser or app.
 
 ### Manual
 
