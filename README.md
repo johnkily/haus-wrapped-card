@@ -88,7 +88,7 @@ If the card saves you time, you can [buy me a coffee or tea](https://ko-fi.com/j
 
 ## Deutsch
 
-Ein Monatsrückblick wie bei Spotify, nur fürs Haus. Die Karte rechnet alles selbst aus der Langzeitstatistik von Home Assistant, ohne Skript und ohne Hilfssensor. Installation über den Marketplace-Knopf oben oder von Hand. Die Optionen gehen auch auf Deutsch (`kacheln`, `titel`, `farbe`, `satz`, `verlauf`, `anteile` mit `eigen: true`, `art: summe/mittel`).
+Ein Monatsrückblick wie bei Spotify, nur fürs Haus. Die Karte rechnet alles selbst aus der Langzeitstatistik von Home Assistant, ohne Skript und ohne Hilfssensor. Installation: Im Marketplace (früher HACS) einfach nach „Haus-Wrapped Card“ suchen, seit dem 28.11.2026 ist sie in der Standardliste. Oder über den Knopf oben bzw. von Hand. Die Optionen gehen auch auf Deutsch (`kacheln`, `titel`, `farbe`, `satz`, `verlauf`, `anteile` mit `eigen: true`, `art: summe/mittel`).
 
 **Ausführliche Anleitung auf Deutsch** mit Blueprint für die Nachricht am 1.: [Monatsrückblick – dein Haus-Wrapped](https://github.com/johnkily/ha-blueprints/blob/main/docs/monatsrueckblick.md). Wie unser eigenes Haus-Wrapped aussieht, steht im Blog [Kily's World](https://kilysworld.com).
 
