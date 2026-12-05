@@ -1,7 +1,9 @@
 /*
  * Haus-Wrapped-Karte für Home Assistant – Kily's World (https://kilysworld.com)
  * Ein Monatsrückblick wie bei Spotify, nur fürs Haus: großer Monatsname, Highlight, Kacheln mit
- * Vergleich zum Vormonat, bestem und schlechtestem Tag, Tagesbalken und Herkunfts-Balken.
+ * Vergleich zum Vormonat, höchstem und niedrigstem Tag, Tagesbalken und Herkunfts-Balken.
+ * Lücken in der Statistik werden erkannt: kein Prozentvergleich gegen einen unvollständigen Vormonat,
+ * Tage mit nur wenigen Stunden Daten zählen nicht als niedrigster Tag (seit 1.1.0).
  * Die Zahlen holt die Karte selbst aus der Langzeitstatistik von Home Assistant – kein Skript,
  * kein Hilfssensor. Mit ◀ ▶ blättert man durch die Monate.
  *
@@ -23,7 +25,7 @@
  *
  * MIT-Lizenz · https://github.com/johnkily/haus-wrapped-card
  */
-const HW_VERSION = "1.0.2";
+const HW_VERSION = "1.1.0";
 
 const HW_TEXTE = {
   de: {
@@ -31,22 +33,28 @@ const HW_TEXTE = {
     tage: ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"],
     marke: "HAUS-WRAPPED", highlight: "Euer Highlight", motto: "Dein Haus im Rückblick",
     mehr: "mehr als im Vormonat", weniger: "weniger als im Vormonat", gleich: "wie im Vormonat",
-    zum: "zum Vormonat", bester: "Bester Tag", schlechtester: "Schwächster Tag", hoechst: "Höchstens", tiefst: "Tiefstens",
+    zum: "zum Vormonat", bester: "Höchster Tag", schlechtester: "Niedrigster Tag", hoechst: "Höchstens", tiefst: "Tiefstens",
     leer: "Für diesen Monat gibt es noch keine Statistik.", laden: "Rechne …", wann: "Jeder Tag im",
     fuss: "Gerechnet aus der Langzeitstatistik von Home Assistant", kein: "Bitte unter „kacheln“ mindestens eine Kachel angeben.",
     zurueck: "Monat davor", vor: "Monat danach",
+    vorLuecke: (a, n) => "Vormonat nur " + a + " von " + n + " Tagen erfasst, kein Vergleich",
+    erfasst: (a, n) => "Vollständig erfasst: " + a + " von " + n + " Tagen", teil: "unvollständig",
   },
   en: {
     monate: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
     tage: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
     marke: "HOME WRAPPED", highlight: "Your highlight", motto: "Your home in review",
     mehr: "more than last month", weniger: "less than last month", gleich: "same as last month",
-    zum: "vs. last month", bester: "Best day", schlechtester: "Weakest day", hoechst: "Max", tiefst: "Min",
+    zum: "vs. last month", bester: "Highest day", schlechtester: "Lowest day", hoechst: "Max", tiefst: "Min",
     leer: "There are no statistics for this month yet.", laden: "Calculating …", wann: "Every day in",
     fuss: "Calculated from Home Assistant's long-term statistics", kein: "Please add at least one tile under “tiles”.",
     zurueck: "Previous month", vor: "Next month",
+    vorLuecke: (a, n) => "Last month: only " + a + " of " + n + " days recorded, no comparison",
+    erfasst: (a, n) => "Fully recorded: " + a + " of " + n + " days", teil: "incomplete",
   },
 };
+const HW_VOLL_H = 20;          // ab so vielen Stunden mit Daten gilt ein Tag als vollständig (Zeitumstellung: 23 h)
+const HW_VOR_MIN = 0.9;        // Vormonat braucht mindestens 90 % seiner Stunden, sonst kein Vergleich
 const HW_FARBEN = ["#ffca28", "#66bb6a", "#ec407a", "#26c6da", "#ab47bc", "#ff7043", "#42a5f5", "#9ccc65"];
 
 const hwEsc = (t) => String(t == null ? "" : t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -120,14 +128,17 @@ class HausWrappedCard extends HTMLElement {
     this._zeichnen();
     const ids = this._ids();
     try {
-      const [monate, tage] = await Promise.all([
+      const [monate, tage, stunden] = await Promise.all([
         this._hass.callWS({ type: "recorder/statistics_during_period", start_time: m.vorStart.toISOString(), end_time: m.ende.toISOString(),
           statistic_ids: ids, period: "month", types: ["change", "mean", "max", "min"] }),
         this._hass.callWS({ type: "recorder/statistics_during_period", start_time: m.start.toISOString(), end_time: m.ende.toISOString(),
           statistic_ids: ids, period: "day", types: ["change", "mean", "max", "min"] }),
+        // nur zum Zählen: welche Stunden haben überhaupt Daten (Lücken ≠ echte Null)
+        this._hass.callWS({ type: "recorder/statistics_during_period", start_time: m.vorStart.toISOString(), end_time: m.ende.toISOString(),
+          statistic_ids: ids, period: "hour", types: ["change", "mean"] }),
       ]);
       if (stand !== this._rueck) return;          // inzwischen weitergeblättert
-      this._daten = this._rechnen(m, monate || {}, tage || {});
+      this._daten = this._rechnen(m, monate || {}, tage || {}, stunden || {});
     } catch (e) {
       this._daten = { fehler: String(e.message || e) };
     }
@@ -148,7 +159,22 @@ class HausWrappedCard extends HTMLElement {
     return sc === "measurement" ? "mittel" : "summe";
   }
 
-  _rechnen(m, monate, tage) {
+  // Stunden mit Daten je Kalendertag eines Monats: { tag (1…n): Stunden }, dazu Summe und Tage mit Daten
+  _abdeckung(zeilen, d) {
+    const proTag = {};
+    let summe = 0;
+    zeilen.forEach((x) => {
+      if (!this._imMonat(x, d)) return;
+      const s = new Date(typeof x.start === "number" ? x.start : Date.parse(x.start));
+      proTag[s.getDate()] = (proTag[s.getDate()] || 0) + 1;
+      summe += 1;
+    });
+    const n = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    const voll = Object.values(proTag).filter((h) => h >= HW_VOLL_H).length;
+    return { proTag, summe, n, tage: Object.keys(proTag).length, voll, soll: Math.round((new Date(d.getFullYear(), d.getMonth() + 1, 1) - d) / 36e5) };
+  }
+
+  _rechnen(m, monate, tage, stunden) {
     const aus = { kacheln: [], monat: m.start };
     this._config.kacheln.forEach((k) => {
       if (k.anteile) {
@@ -176,11 +202,18 @@ class HausWrappedCard extends HTMLElement {
       const wert = art === "summe" ? akt.change : akt.mean;
       if (wert == null) return;
       const vorWert = vor ? (art === "summe" ? vor.change : vor.mean) : null;
-      const tagWerte = tagesZeilen.map((x) => ({ d: new Date(typeof x.start === "number" ? x.start : Date.parse(x.start)),
-                                                 v: art === "summe" ? x.change : x.mean })).filter((x) => x.v != null);
-      const eintrag = { k, art, wert, einheit, vorWert, max: akt.max, min: akt.min, tage: tagWerte };
-      if (vorWert != null && art === "summe" && vorWert !== 0) eintrag.proz = (wert - vorWert) / Math.abs(vorWert) * 100;
-      if (vorWert != null && art === "mittel") eintrag.diff = wert - vorWert;
+      const hz = stunden[id] || [];
+      const abd = hz.length ? this._abdeckung(hz, m.start) : null;          // ohne Stundenwerte: wie bisher, alles gilt als vollständig
+      const vorAbd = hz.length ? this._abdeckung(hz, m.vorStart) : null;
+      const tagWerte = tagesZeilen.map((x) => {
+        const d = new Date(typeof x.start === "number" ? x.start : Date.parse(x.start));
+        return { d, v: art === "summe" ? x.change : x.mean, teil: !!abd && (abd.proTag[d.getDate()] || 0) < HW_VOLL_H };
+      }).filter((x) => x.v != null);
+      const eintrag = { k, art, wert, einheit, vorWert, max: akt.max, min: akt.min, tage: tagWerte, abd };
+      const vorLuecke = vorWert != null && vorAbd && vorAbd.summe < vorAbd.soll * HW_VOR_MIN;
+      if (vorLuecke) eintrag.vorLuecke = vorAbd;
+      else if (vorWert != null && art === "summe" && vorWert !== 0) eintrag.proz = (wert - vorWert) / Math.abs(vorWert) * 100;
+      else if (vorWert != null && art === "mittel") eintrag.diff = wert - vorWert;
       aus.kacheln.push(eintrag);
     });
     // Highlight: ausdrücklich markiert, sonst die Summen-Kachel mit der größten Veränderung, sonst die erste
@@ -216,6 +249,7 @@ class HausWrappedCard extends HTMLElement {
 
   _vergleich(e) {
     const t = this._t;
+    if (e.vorLuecke) return t.vorLuecke(e.vorLuecke.tage, e.vorLuecke.n);
     if (e.proz != null) {
       if (Math.abs(e.proz) < 0.5) return "● " + t.gleich;
       return (e.proz > 0 ? "▲ " : "▼ ") + this._zahl(Math.abs(e.proz), 0) + " % " + (e.proz > 0 ? t.mehr : t.weniger);
@@ -227,30 +261,36 @@ class HausWrappedCard extends HTMLElement {
   _extra(e) {
     const t = this._t;
     const tag = (x) => t.tage[x.d.getDay()] + ", " + x.d.getDate() + "." + (x.d.getMonth() + 1) + ".";
+    const aus = [];
     if (e.art === "summe" && e.tage.length > 1) {
-      const sort = e.tage.slice().sort((a, b) => b.v - a.v);
-      return [t.bester + ": " + tag(sort[0]) + " · " + this._zahl(sort[0].v) + " " + e.einheit,
-              t.schlechtester + ": " + tag(sort[sort.length - 1]) + " · " + this._zahl(sort[sort.length - 1].v) + " " + e.einheit];
+      const hoch = e.tage.slice().sort((a, b) => b.v - a.v)[0];
+      const voll = e.tage.filter((x) => !x.teil).sort((a, b) => a.v - b.v);     // Tage mit Lücken sind nie der niedrigste
+      aus.push(t.bester + ": " + tag(hoch) + " · " + this._zahl(hoch.v) + " " + e.einheit);
+      if (voll.length) aus.push(t.schlechtester + ": " + tag(voll[0]) + " · " + this._zahl(voll[0].v) + " " + e.einheit);
     }
     if (e.art === "mittel" && e.max != null) {
-      return [t.hoechst + " " + this._zahl(e.max, 1) + " " + e.einheit + " · " + t.tiefst + " " + this._zahl(e.min, 1) + " " + e.einheit];
+      aus.push(t.hoechst + " " + this._zahl(e.max, 1) + " " + e.einheit + " · " + t.tiefst + " " + this._zahl(e.min, 1) + " " + e.einheit);
     }
-    return [];
+    if (e.abd && e.abd.voll < e.abd.n) aus.push(t.erfasst(e.abd.voll, e.abd.n));
+    return aus;
   }
 
   _verlauf(e, c) {
     if (!e.k.verlauf || e.tage.length < 2) return "";
     const n = new Date(e.tage[0].d.getFullYear(), e.tage[0].d.getMonth() + 1, 0).getDate();
     const proTag = new Array(n).fill(null);
-    e.tage.forEach((x) => { proTag[x.d.getDate() - 1] = x.v; });
+    const teil = new Array(n).fill(false);
+    e.tage.forEach((x) => { proTag[x.d.getDate() - 1] = x.v; teil[x.d.getDate() - 1] = x.teil; });
     const max = Math.max(...proTag.filter((v) => v != null).map((v) => Math.abs(v)), 0.0001);
     const spitze = proTag.indexOf(Math.max(...proTag.filter((v) => v != null)));
     let o = '<div class="zs"><div class="zs-t">' + hwEsc(this._t.wann + " " + this._t.monate[e.tage[0].d.getMonth()]) + '</div><div class="zs-bars">';
     proTag.forEach((v, i) => {
       const wt = new Date(e.tage[0].d.getFullYear(), e.tage[0].d.getMonth(), i + 1).getDay();
       const h = v == null ? 3 : Math.max(6, Math.round(Math.abs(v) / max * 100));
-      o += '<div class="zs-col' + (wt === 0 || wt === 6 ? " zs-we" : "") + '" title="' + (i + 1) + '.: ' + (v == null ? "–" : this._zahl(v) + " " + hwEsc(e.einheit)) + '">'
-        + '<span style="height:' + h + '%;background:' + (v == null ? "rgba(255,255,255,.12)" : (i === spitze ? "rgb(" + c + ")" : "rgba(" + c + ",.55)")) + '"></span></div>';
+      const farbe = v == null ? "rgba(255,255,255,.12)" : (teil[i] ? "repeating-linear-gradient(135deg,rgba(" + c + ",.5) 0 2px,rgba(" + c + ",.12) 2px 4px)"
+        : (i === spitze ? "rgb(" + c + ")" : "rgba(" + c + ",.55)"));
+      o += '<div class="zs-col' + (wt === 0 || wt === 6 ? " zs-we" : "") + '" title="' + (i + 1) + '.: ' + (v == null ? "–" : this._zahl(v) + " " + hwEsc(e.einheit) + (teil[i] ? " (" + hwEsc(this._t.teil) + ")" : "")) + '">'
+        + '<span style="height:' + h + '%;background:' + farbe + '"></span></div>';
     });
     o += '</div><div class="zs-lab">';
     [1, 8, 15, 22, 29].filter((d) => d <= n).forEach((d) => { o += '<span style="left:' + ((d - 0.5) / n * 100) + '%">' + d + ".</span>"; });
