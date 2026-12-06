@@ -25,7 +25,7 @@
  *
  * MIT-Lizenz · https://github.com/johnkily/haus-wrapped-card
  */
-const HW_VERSION = "1.1.0";
+const HW_VERSION = "1.1.1";
 
 const HW_TEXTE = {
   de: {
@@ -54,7 +54,7 @@ const HW_TEXTE = {
   },
 };
 const HW_VOLL_H = 20;          // ab so vielen Stunden mit Daten gilt ein Tag als vollständig (Zeitumstellung: 23 h)
-const HW_VOR_MIN = 0.9;        // Vormonat braucht mindestens 90 % seiner Stunden, sonst kein Vergleich
+const HW_VOR_MIN = 0.9;        // Vormonat braucht an mindestens 90 % seiner Tage Daten, sonst kein Vergleich
 const HW_FARBEN = ["#ffca28", "#66bb6a", "#ec407a", "#26c6da", "#ab47bc", "#ff7043", "#42a5f5", "#9ccc65"];
 
 const hwEsc = (t) => String(t == null ? "" : t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -170,8 +170,11 @@ class HausWrappedCard extends HTMLElement {
       summe += 1;
     });
     const n = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
-    const voll = Object.values(proTag).filter((h) => h >= HW_VOLL_H).length;
-    return { proTag, summe, n, tage: Object.keys(proTag).length, voll, soll: Math.round((new Date(d.getFullYear(), d.getMonth() + 1, 1) - d) / 36e5) };
+    const stunden = Object.values(proTag).sort((a, b) => a - b);
+    // „dicht“ = normale Stundenwerte; eingespielte Statistik hat oft nur einen Wert pro Tag – dann zählen nur ganze Tage (1.1.1)
+    const dicht = stunden.length > 0 && stunden[Math.floor(stunden.length / 2)] >= HW_VOLL_H;
+    const voll = dicht ? stunden.filter((h) => h >= HW_VOLL_H).length : stunden.length;
+    return { proTag, summe, n, tage: stunden.length, voll, dicht };
   }
 
   _rechnen(m, monate, tage, stunden) {
@@ -207,10 +210,10 @@ class HausWrappedCard extends HTMLElement {
       const vorAbd = hz.length ? this._abdeckung(hz, m.vorStart) : null;
       const tagWerte = tagesZeilen.map((x) => {
         const d = new Date(typeof x.start === "number" ? x.start : Date.parse(x.start));
-        return { d, v: art === "summe" ? x.change : x.mean, teil: !!abd && (abd.proTag[d.getDate()] || 0) < HW_VOLL_H };
+        return { d, v: art === "summe" ? x.change : x.mean, teil: !!abd && abd.dicht && (abd.proTag[d.getDate()] || 0) < HW_VOLL_H };
       }).filter((x) => x.v != null);
       const eintrag = { k, art, wert, einheit, vorWert, max: akt.max, min: akt.min, tage: tagWerte, abd };
-      const vorLuecke = vorWert != null && vorAbd && vorAbd.summe < vorAbd.soll * HW_VOR_MIN;
+      const vorLuecke = vorWert != null && vorAbd && vorAbd.tage > 0 && vorAbd.tage < vorAbd.n * HW_VOR_MIN;
       if (vorLuecke) eintrag.vorLuecke = vorAbd;
       else if (vorWert != null && art === "summe" && vorWert !== 0) eintrag.proz = (wert - vorWert) / Math.abs(vorWert) * 100;
       else if (vorWert != null && art === "mittel") eintrag.diff = wert - vorWert;
