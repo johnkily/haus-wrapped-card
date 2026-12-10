@@ -2,11 +2,13 @@
 
 [![Open in the Marketplace](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=johnkily&repository=haus-wrapped-card&category=plugin)
 
-<p align="center"><img src="images/wrapped_karte_desktop.png" alt="Haus-Wrapped card on a desktop dashboard" width="68%"> <img src="images/wrapped_karte_handy.png" alt="Haus-Wrapped card on a phone" width="26%"></p>
+<p align="center"><img src="images/wrapped_demo.gif" alt="Haus-Wrapped card building up, then browsing back one month with the arrow" width="100%"></p>
 
 Spotify shows you what you listened to at the end of the year. This card does it every month for your home: a big colourful month, the highlight of the month and one tile per sensor – PV yield, grid import, battery, temperatures … with comparison to last month, highest and lowest day, daily bars and a source bar (sun / battery / grid).
 
 **Everything comes from Home Assistant's long-term statistics.** No integration, no script, no helper sensor. Browse through the months with ◀ ▶.
+
+<p align="center"><img src="images/wrapped_karte_desktop.png" alt="Haus-Wrapped card on a desktop dashboard" width="68%"> <img src="images/wrapped_karte_handy.png" alt="Haus-Wrapped card on a phone" width="26%"></p>
 
 *[Deutsch weiter unten](#deutsch)*
 
