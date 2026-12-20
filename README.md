@@ -10,6 +10,8 @@ Spotify shows you what you listened to at the end of the year. This card does it
 
 <p align="center"><img src="images/wrapped_karte_desktop.png" alt="Haus-Wrapped card on a desktop dashboard" width="68%"> <img src="images/wrapped_karte_handy.png" alt="Haus-Wrapped card on a phone" width="26%"></p>
 
+*Featured on [mobiFlip.de](https://www.mobiflip.de/home-assistant-bekommt-ein-spotify-wrapped-fuers-haus/) (German, December 16, 2026).*
+
 *[Deutsch weiter unten](#deutsch)*
 
 ⭐ *Like it? A star on GitHub helps other people find the card.*
