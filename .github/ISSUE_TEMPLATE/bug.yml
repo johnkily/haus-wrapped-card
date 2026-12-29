@@ -1,0 +1,36 @@
+name: Something doesn't work / Etwas klappt nicht
+description: The card doesn't behave as expected. / Die Karte verhält sich nicht wie erwartet.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Card version / Version der Karte
+      description: Shown in the Marketplace (formerly HACS). / Steht im Marketplace (früher HACS).
+      placeholder: "1.1.1"
+    validations:
+      required: true
+  - type: input
+    id: ha
+    attributes:
+      label: Home Assistant version
+      placeholder: "2026.12.3"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, what did you expect? / Was ist passiert, was hättest du erwartet?
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: Card configuration / Konfiguration der Karte
+      description: Edit the card, then "Show code editor". Please remove private data. / Karte bearbeiten, dann „Code-Editor anzeigen“. Bitte Privates entfernen.
+      render: yaml
+  - type: textarea
+    id: more
+    attributes:
+      label: Device, screenshot, browser errors (optional) / Gerät, Bild, Fehler im Browser (optional)

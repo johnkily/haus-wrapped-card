@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Common questions / Häufige Fragen
+    url: https://github.com/johnkily/ha-blueprints/blob/main/docs/en/fragen.md
+    about: Updates, "Custom element doesn't exist", empty cards and more. Auf Deutsch über den Link oben auf der Seite.
+  - name: Guide / Anleitung
+    url: https://github.com/johnkily/haus-wrapped-card#readme
+    about: All options of the card / Alle Optionen der Karte

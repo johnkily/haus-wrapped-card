@@ -1,0 +1,12 @@
+name: Idea / Idee
+description: Something you'd like the card to do. / Was die Karte können sollte.
+title: "Idea: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like, and what for? / Was wünschst du dir, und wofür?
+      description: I collect ideas and go through them once a week. If someone already had yours, a 👍 there helps. / Ich sammle Ideen und schaue sie einmal in der Woche durch. Gibt es deine schon, hilft dort ein 👍.
+    validations:
+      required: true
